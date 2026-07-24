@@ -33,7 +33,7 @@ abstract class ServerPlayerMixin implements IServerPlayerInjector {
         this.sd$enderChestContainer = new PlayerEnderChestContainer(player);
     }
 
-    @Inject(method = "tick", at = @At(value = "HEAD"))
+    @Inject(method = "doTick", at = @At(value = "HEAD"))
     private void onTick(CallbackInfo ci) {
         this.sd$actionPack.onUpdate();
         this.sd$inventoryContainer.tick();

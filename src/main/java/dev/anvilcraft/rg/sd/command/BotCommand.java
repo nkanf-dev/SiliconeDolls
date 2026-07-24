@@ -19,7 +19,6 @@ import dev.anvilcraft.rg.sd.entity.FakePlayer;
 import dev.anvilcraft.rg.sd.entity.PlayerActionPack;
 import dev.anvilcraft.rg.sd.init.ModCommands;
 import dev.anvilcraft.rg.sd.mixin.EntityInvoker;
-import dev.anvilcraft.rg.sd.mixin.PlayerAccessor;
 import dev.anvilcraft.rg.sd.util.IServerPlayerInjector;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -266,7 +265,6 @@ public class BotCommand {
                     ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
                     instance
                 ));
-            instance.getEntityData().set(PlayerAccessor.getCustomisationData(), (byte) 127);
             instance.getAbilities().flying = botInfo.flying;
             ((IServerPlayerInjector) instance).getActionPack().copyFrom(botInfo.actions);
             success = true;

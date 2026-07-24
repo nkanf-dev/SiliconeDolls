@@ -27,14 +27,15 @@ public final class SiliconeDollsConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         List<String> permissionRules = List.of("ops", "true", "false", "0", "1", "2", "3", "4");
+        List<String> enderChestRules = List.of("true", "false", "ender_chest");
 
         builder.push("commands");
         COMMAND_PLAYER = builder
             .comment("Permission rule for /player: ops, true, false, or level 0-4.")
-            .defineInList("player", "ops", permissionRules);
+            .define("player", "ops", value -> value instanceof String text && permissionRules.contains(text));
         COMMAND_BOT = builder
             .comment("Permission rule for /bot: ops, true, false, or level 0-4.")
-            .defineInList("bot", "ops", permissionRules);
+            .define("bot", "ops", value -> value instanceof String text && permissionRules.contains(text));
         builder.pop();
 
         builder.push("players");
@@ -44,9 +45,17 @@ public final class SiliconeDollsConfig {
             .define("allowSpawningOfflinePlayers", true);
         OPEN_FAKE_PLAYER_INVENTORY = builder.define("openFakePlayerInventory", false);
         OPEN_REAL_PLAYER_INVENTORY = builder
-            .defineInList("openRealPlayerInventory", "false", permissionRules);
+            .define(
+                "openRealPlayerInventory",
+                "false",
+                value -> value instanceof String text && permissionRules.contains(text)
+            );
         OPEN_FAKE_PLAYER_ENDER_CHEST = builder
-            .defineInList("openFakePlayerEnderChest", "false", List.of("true", "false", "ender_chest"));
+            .define(
+                "openFakePlayerEnderChest",
+                "false",
+                value -> value instanceof String text && enderChestRules.contains(text)
+            );
         FAKE_PLAYER_RESIDENT = builder
             .comment("Restore fake players after a server restart.")
             .define("fakePlayerResident", true);

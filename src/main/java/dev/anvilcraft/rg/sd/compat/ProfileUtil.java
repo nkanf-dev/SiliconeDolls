@@ -16,6 +16,9 @@ public final class ProfileUtil {
         @NotNull String name,
         boolean allowOffline
     ) {
+        if (allowOffline) {
+            return new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
+        }
         try {
             GameProfile profile = server.services().profileResolver().fetchByName(name).orElse(null);
             if (profile != null) {
@@ -24,6 +27,6 @@ public final class ProfileUtil {
         } catch (RuntimeException exception) {
             SiliconeDolls.LOGGER.warn("Profile lookup failed for {}", name, exception);
         }
-        return allowOffline ? new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name) : null;
+        return null;
     }
 }

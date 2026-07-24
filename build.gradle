@@ -164,3 +164,7 @@ idea {
 lombok {
     version = "1.18.42"
 }
+
+tasks.named('runServer', JavaExec).configure {
+    standardInput = System.in
+}
