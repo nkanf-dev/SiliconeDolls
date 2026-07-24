@@ -2,12 +2,10 @@ package dev.anvilcraft.rg.sd.event;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import dev.anvilcraft.rg.RollingGate;
-import dev.anvilcraft.rg.api.RGValidator;
-import dev.anvilcraft.rg.api.event.ServerAboutToStopEvent;
 import dev.anvilcraft.rg.sd.SiliconeDolls;
 import dev.anvilcraft.rg.sd.SiliconeDollsServerRules;
 import dev.anvilcraft.rg.sd.combat.CombatManager;
+import dev.anvilcraft.rg.sd.compat.PermissionRule;
 import dev.anvilcraft.rg.sd.entity.FakePlayer;
 import dev.anvilcraft.rg.sd.init.ModCommands;
 import dev.anvilcraft.rg.sd.tool.FakePlayerResident;
@@ -15,15 +13,12 @@ import dev.anvilcraft.rg.sd.tool.PlayerContainer;
 import dev.anvilcraft.rg.sd.util.ClientUtils;
 import dev.anvilcraft.rg.sd.util.IClientMenuTickInjector;
 import dev.anvilcraft.rg.sd.util.RuleUtils;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,6 +27,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
@@ -54,7 +50,7 @@ public class EventListeners {
     public static void onPlayerTick(@NotNull PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         //noinspection resource
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             if (player.containerMenu instanceof IClientMenuTickInjector tick) {
                 tick.siliconeDolls$tick();
             }
@@ -72,8 +68,8 @@ public class EventListeners {
                 event.setCancellationResult(InteractionResult.CONSUME);
             }
         } else if (player instanceof ServerPlayer serverPlayer && entity instanceof ServerPlayer otherPlayer) {
-            boolean flag = RGValidator.CommandRuleValidator.hasPermission(
-                () -> SiliconeDollsServerRules.openRealPlayerInventory,
+            boolean flag = PermissionRule.hasPermission(
+                SiliconeDollsServerRules.openRealPlayerInventory,
                 serverPlayer.createCommandSourceStack()
             );
             flag = (entity instanceof FakePlayer fake && !fake.isShadow()) || flag;
@@ -102,22 +98,13 @@ public class EventListeners {
     }
 
     @SubscribeEvent
-    public static void onServerStopping(@NotNull ServerAboutToStopEvent event) {
+    public static void onServerStopping(@NotNull ServerStoppingEvent event) {
         MinecraftServer server = event.getServer();
         if (SiliconeDollsServerRules.fakePlayerResident) {
             JsonObject fakePlayerList = new JsonObject();
             server.getPlayerList().getPlayers().forEach(player -> {
                 if (!(player instanceof FakePlayer)) return;
-                CompoundTag tag;
-                try (
-                    ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(player.problemPath(), RollingGate.LOGGER)
-                ) {
-                    TagValueOutput valueOutput = TagValueOutput.createWithContext(reporter, player.registryAccess());
-                    player.saveWithoutId(valueOutput);
-                    tag = valueOutput.buildResult();
-                }
-                if (tag.contains("rolling_gate.NoResident")) return;
-                String username = player.getGameProfile().getName();
+                String username = player.getGameProfile().name();
                 fakePlayerList.add(username, FakePlayerResident.save(player));
             });
             File file = server.getWorldPath(LevelResource.ROOT).resolve("fake_player.rg.json").toFile();
@@ -146,8 +133,11 @@ public class EventListeners {
             } catch (IOException e) {
                 SiliconeDolls.LOGGER.error(e.getMessage(), e);
             }
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
+            try {
+                Files.deleteIfExists(file.toPath());
+            } catch (IOException e) {
+                SiliconeDolls.LOGGER.warn("Failed to remove restored fake-player file {}", file, e);
+            }
         }
     }
 }

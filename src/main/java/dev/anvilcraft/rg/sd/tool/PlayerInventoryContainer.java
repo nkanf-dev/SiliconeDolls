@@ -1,13 +1,13 @@
 package dev.anvilcraft.rg.sd.tool;
 
 import com.google.common.collect.ImmutableList;
-import dev.anvilcraft.rg.api.server.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.menu.AutoResetButton;
+import dev.anvilcraft.rg.sd.compat.menu.Button;
+import dev.anvilcraft.rg.sd.compat.menu.RadioList;
 import dev.anvilcraft.rg.sd.entity.PlayerActionPack;
 import dev.anvilcraft.rg.sd.util.IServerPlayerInjector;
 import dev.anvilcraft.rg.sd.util.InventoryUtil;
-import dev.anvilcraft.rg.tools.chest.menu.control.AutoResetButton;
-import dev.anvilcraft.rg.tools.chest.menu.control.Button;
-import dev.anvilcraft.rg.tools.chest.menu.control.RadioList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -124,11 +124,6 @@ public class PlayerInventoryContainer extends PlayerContainer {
             hotBarList.add(button);
         }
         return new RadioList(hotBarList, true);
-    }
-
-    @Override
-    public void startOpen(@NotNull Player player) {
-        super.startOpen(player);
     }
 
     @Override

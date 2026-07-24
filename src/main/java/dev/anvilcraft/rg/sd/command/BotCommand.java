@@ -8,8 +8,10 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import dev.anvilcraft.rg.api.RGValidator;
-import dev.anvilcraft.rg.api.server.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.JsonMapFile;
+import dev.anvilcraft.rg.sd.compat.PermissionRule;
+import dev.anvilcraft.rg.sd.compat.ProfileUtil;
+import dev.anvilcraft.rg.sd.compat.TranslationUtil;
 import dev.anvilcraft.rg.sd.SiliconeDolls;
 import dev.anvilcraft.rg.sd.SiliconeDollsServerRules;
 import dev.anvilcraft.rg.sd.entity.FakeClientConnection;
@@ -19,12 +21,10 @@ import dev.anvilcraft.rg.sd.init.ModCommands;
 import dev.anvilcraft.rg.sd.mixin.EntityInvoker;
 import dev.anvilcraft.rg.sd.mixin.PlayerAccessor;
 import dev.anvilcraft.rg.sd.util.IServerPlayerInjector;
-import dev.anvilcraft.rg.tools.FilesUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -38,12 +38,10 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -60,8 +58,8 @@ import java.util.function.Consumer;
     }
 )
 public class BotCommand {
-    public static final FilesUtil.MapFile<String, BotInfo> BOT_INFO = new FilesUtil.MapFile<>("bot", Object::toString, BotInfo.class);
-    public static final FilesUtil.MapFile<String, BotGroupInfo> BOT_GROUP_INFO = new FilesUtil.MapFile<>(
+    public static final JsonMapFile<String, BotInfo> BOT_INFO = new JsonMapFile<>("bot", Object::toString, BotInfo.class);
+    public static final JsonMapFile<String, BotGroupInfo> BOT_GROUP_INFO = new JsonMapFile<>(
         "botGroup",
         Object::toString,
         BotGroupInfo.class
@@ -77,7 +75,7 @@ public class BotCommand {
     public static void register(@NotNull CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("bot")
             .executes(BotCommand::list)
-            .requires(source -> RGValidator.CommandRuleValidator.hasPermission(() -> SiliconeDollsServerRules.commandBot, source))
+            .requires(source -> PermissionRule.hasPermission(SiliconeDollsServerRules.commandBot, source))
             .then(Commands.literal("list")
                 .executes(BotCommand::list)
                 .then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(BotCommand::list)))
@@ -93,7 +91,7 @@ public class BotCommand {
                     .suggests(BotCommand.suggestBot())
                     .executes(BotCommand::remove)))
             .then(Commands.literal("group")
-                .requires(source -> RGValidator.CommandRuleValidator.hasPermission(() -> SiliconeDollsServerRules.commandBot, source))
+                .requires(source -> PermissionRule.hasPermission(SiliconeDollsServerRules.commandBot, source))
                 .executes(BotCommand::groupList)
                 .then(Commands.literal("create")
                     .then(Commands.argument("name", StringArgumentType.greedyString()).executes(BotCommand::groupCreate)))
@@ -225,70 +223,53 @@ public class BotCommand {
         boolean success = false;
         try {
             ServerLevel worldIn = BOT_INFO.server.getLevel(botInfo.dimType);
-            GameProfileCache.setUsesAuthentication(false);
-            GameProfile gameprofile;
-            try {
-                GameProfileCache profileCache = BOT_INFO.server.getProfileCache();
-                if (profileCache == null) {
-                    gameprofile = null;
-                } else {
-                    gameprofile = profileCache.get(name).orElse(null);
-                }
-                if (gameprofile == null) {
-                    if (!SiliconeDollsServerRules.allowSpawningOfflinePlayers) return false;
-                    gameprofile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
-                }
-                GameProfile finalGP = gameprofile;
-                SkullBlockEntity.fetchGameProfile(gameprofile.getName()).thenAcceptAsync(
-                    (p) -> {
-                        GameProfile current = finalGP;
-                        if (p.isPresent()) current = p.get();
-                        if (worldIn == null) return;
-                        FakePlayer instance = FakePlayer.create(
-                            BOT_INFO.server,
-                            worldIn,
-                            current,
-                            ClientInformation.createDefault(),
-                            false
-                        );
-                        instance.fixStartingPosition = () -> instance.snapTo(
-                            botInfo.pos.x,
-                            botInfo.pos.y,
-                            botInfo.pos.z,
-                            botInfo.facing.y,
-                            botInfo.facing.x
-                        );
-                        BOT_INFO.server.getPlayerList().placeNewPlayer(
-                            new FakeClientConnection(PacketFlow.SERVERBOUND),
-                            instance,
-                            new CommonListenerCookie(current, 0, instance.clientInformation(), false, ConnectionType.OTHER)
-                        );
-                        instance.connection.teleport(botInfo.pos.x, botInfo.pos.y, botInfo.pos.z, botInfo.facing.y, botInfo.facing.x);
-                        instance.setHealth(20.0F);
-                        ((EntityInvoker) instance).invokerUnsetRemoved();
-                        AttributeInstance attribute = instance.getAttribute(Attributes.STEP_HEIGHT);
-                        if (attribute != null) attribute.setBaseValue(0.6000000238418579);
-                        instance.gameMode.changeGameModeForPlayer(botInfo.mode);
-                        BOT_INFO.server.getPlayerList()
-                            .broadcastAll(
-                                new ClientboundRotateHeadPacket(instance, (byte) (instance.yHeadRot * 256 / 360)),
-                                botInfo.dimType
-                            );
-                        BOT_INFO.server.getPlayerList()
-                            .broadcastAll(new ClientboundPlayerInfoUpdatePacket(
-                                ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
-                                instance
-                            ));
-                        instance.getEntityData().set(PlayerAccessor.getCustomisationData(), (byte) 127);
-                        instance.getAbilities().flying = botInfo.flying;
-                        PlayerActionPack actionPack = botInfo.actions;
-                        ((IServerPlayerInjector) instance).getActionPack().copyFrom(actionPack);
-                    }, BOT_INFO.server
-                );
-                success = true;
-            } finally {
-                GameProfileCache.setUsesAuthentication(BOT_INFO.server.isDedicatedServer() && BOT_INFO.server.usesAuthentication());
+            GameProfile gameprofile = ProfileUtil.resolve(
+                BOT_INFO.server,
+                name,
+                SiliconeDollsServerRules.allowSpawningOfflinePlayers
+            );
+            if (gameprofile == null || worldIn == null) {
+                return false;
             }
+            FakePlayer instance = FakePlayer.create(
+                BOT_INFO.server,
+                worldIn,
+                gameprofile,
+                ClientInformation.createDefault(),
+                false
+            );
+            instance.fixStartingPosition = () -> instance.snapTo(
+                botInfo.pos.x,
+                botInfo.pos.y,
+                botInfo.pos.z,
+                botInfo.facing.y,
+                botInfo.facing.x
+            );
+            BOT_INFO.server.getPlayerList().placeNewPlayer(
+                new FakeClientConnection(PacketFlow.SERVERBOUND),
+                instance,
+                new CommonListenerCookie(gameprofile, 0, instance.clientInformation(), false, ConnectionType.OTHER)
+            );
+            instance.connection.teleport(botInfo.pos.x, botInfo.pos.y, botInfo.pos.z, botInfo.facing.y, botInfo.facing.x);
+            instance.setHealth(20.0F);
+            ((EntityInvoker) instance).invokerUnsetRemoved();
+            AttributeInstance attribute = instance.getAttribute(Attributes.STEP_HEIGHT);
+            if (attribute != null) attribute.setBaseValue(0.6);
+            instance.gameMode.changeGameModeForPlayer(botInfo.mode);
+            BOT_INFO.server.getPlayerList()
+                .broadcastAll(
+                    new ClientboundRotateHeadPacket(instance, (byte) (instance.yHeadRot * 256 / 360)),
+                    botInfo.dimType
+                );
+            BOT_INFO.server.getPlayerList()
+                .broadcastAll(new ClientboundPlayerInfoUpdatePacket(
+                    ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
+                    instance
+                ));
+            instance.getEntityData().set(PlayerAccessor.getCustomisationData(), (byte) 127);
+            instance.getAbilities().flying = botInfo.flying;
+            ((IServerPlayerInjector) instance).getActionPack().copyFrom(botInfo.actions);
+            success = true;
         } catch (Exception e) {
             SiliconeDolls.LOGGER.error(e.getMessage(), e);
         }
@@ -310,10 +291,10 @@ public class BotCommand {
         CommandSourceStack source = context.getSource();
         ServerPlayer p;
         if (!((p = EntityArgument.getPlayer(context, "player")) instanceof FakePlayer player)) {
-            source.sendFailure(TranslationUtil.trans("silicone_dolls.commands.tips.not_fake", p.getGameProfile().getName()));
+            source.sendFailure(TranslationUtil.trans("silicone_dolls.commands.tips.not_fake", p.getGameProfile().name()));
             return 0;
         }
-        String name = player.getGameProfile().getName();
+        String name = player.getGameProfile().name();
         if (BOT_INFO.map.containsKey(name)) {
             source.sendFailure(TranslationUtil.trans("silicone_dolls.commands.tips.already_save", name));
             return 0;

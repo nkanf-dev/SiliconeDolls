@@ -1,5 +1,18 @@
 repositories {
+    maven {
+        name = "Curl fallback mirror"
+        url = uri("${rootProject.rootDir}/.gradle/curl-mirror")
+        metadataSources {
+            gradleMetadata()
+            mavenPom()
+            artifact()
+        }
+    }
     mavenLocal()
+    maven {
+        name = "Aliyun public mirror"
+        url = uri("https://maven.aliyun.com/repository/public")
+    }
     mavenCentral()
     maven { // CurseForge File
         name = "CurseForge Maven"

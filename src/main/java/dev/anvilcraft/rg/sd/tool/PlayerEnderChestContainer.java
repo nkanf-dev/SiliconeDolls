@@ -1,11 +1,11 @@
 package dev.anvilcraft.rg.sd.tool;
 
 import com.google.common.collect.ImmutableList;
+import dev.anvilcraft.rg.sd.compat.menu.AutoResetButton;
+import dev.anvilcraft.rg.sd.compat.menu.Button;
 import dev.anvilcraft.rg.sd.entity.FakePlayer;
 import dev.anvilcraft.rg.sd.entity.PlayerActionPack;
 import dev.anvilcraft.rg.sd.util.IServerPlayerInjector;
-import dev.anvilcraft.rg.tools.chest.menu.control.AutoResetButton;
-import dev.anvilcraft.rg.tools.chest.menu.control.Button;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;

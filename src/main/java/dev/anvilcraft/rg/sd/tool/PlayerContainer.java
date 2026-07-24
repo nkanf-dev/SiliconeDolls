@@ -1,10 +1,10 @@
 package dev.anvilcraft.rg.sd.tool;
 
-import dev.anvilcraft.rg.api.server.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.menu.CustomChestMenu;
 import dev.anvilcraft.rg.sd.SiliconeDollsServerRules;
 import dev.anvilcraft.rg.sd.util.IServerPlayerInjector;
 import dev.anvilcraft.rg.sd.util.RuleUtils;
-import dev.anvilcraft.rg.tools.chest.menu.CustomChestMenu;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;

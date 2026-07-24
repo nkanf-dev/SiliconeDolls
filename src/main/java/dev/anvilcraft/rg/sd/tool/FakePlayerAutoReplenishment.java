@@ -56,8 +56,9 @@ public class FakePlayerAutoReplenishment {
     private static int pickItemFromBox(@NotNull ItemStack shulkerBox, ItemStack itemStack, int count) {
         ItemContainerContents contents = shulkerBox.get(DataComponents.CONTAINER);
         if (contents == null) return 0;
-        // 潜影盒没有容器组件
-        for (ItemStack stack : contents.nonEmptyItems()) {
+        NonNullList<ItemStack> stacks = NonNullList.withSize(contents.getSlots(), ItemStack.EMPTY);
+        contents.copyInto(stacks);
+        for (ItemStack stack : stacks) {
             if (ItemStack.isSameItemSameComponents(itemStack, stack)) {
                 int temp;
                 if (stack.getCount() >= count) {
@@ -67,24 +68,10 @@ public class FakePlayerAutoReplenishment {
                     temp = stack.getCount();
                     stack.setCount(0);
                 }
-                ifIsEmptyClear(shulkerBox);
+                shulkerBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(stacks));
                 return temp;
             }
         }
         return 0;
-    }
-
-    // 如果潜影盒为空，将物品栏组件替换为空以保证潜影盒堆叠的正常运行
-    private static void ifIsEmptyClear(@NotNull ItemStack shulkerBox) {
-        ItemContainerContents contents = shulkerBox.get(DataComponents.CONTAINER);
-        if (contents == null) {
-            return;
-        }
-        // 潜影盒中还有物品
-        if (contents.nonEmptyItems().iterator().hasNext()) {
-            return;
-        }
-        // 潜影盒中已经没有物品了
-        shulkerBox.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
     }
 }

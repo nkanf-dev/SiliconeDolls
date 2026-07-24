@@ -1,129 +1,38 @@
 package dev.anvilcraft.rg.sd;
 
-import dev.anvilcraft.rg.api.RGValidator;
-import dev.anvilcraft.rg.api.Rule;
-import dev.anvilcraft.rg.api.server.RGServerRules;
-
-import java.util.Set;
-
-@RGServerRules(value = "silicone_dolls", languages = {"zh_cn", "en_us"})
-public class SiliconeDollsServerRules {
-    @Rule(
-        allowed = {"ops", "true", "false", "1", "2", "3", "4"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.CommandRuleValidator.class
-    )
-    public static String commandPlayer = "ops";
-
-    @Rule(
-        allowed = {"ops", "true", "false", "1", "2", "3", "4"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.CommandRuleValidator.class
-    )
-    public static String commandBot = "ops";
-
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
-    public static boolean allowListingFakePlayers = false;
-
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
-    public static boolean allowSpawningOfflinePlayers = false;
-
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
-    public static boolean openFakePlayerInventory = false;
-
-    @Rule(
-        allowed = {"ops", "true", "false", "1", "2", "3", "4"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.CommandRuleValidator.class
-    )
-    public static String openRealPlayerInventory = "false";
-
-    public static class OpenFakePlayerEnderChestValidator extends RGValidator.StringInSetValidator {
-        @Override
-        public Set<String> getSet() {
-            return Set.of("true", "false", "ender_chest");
-        }
+public final class SiliconeDollsServerRules {
+    private SiliconeDollsServerRules() {
     }
 
-    @Rule(
-        allowed = {"true", "false", "ender_chest"},
-        categories = SiliconeDolls.MODID,
-        validator = OpenFakePlayerEnderChestValidator.class
-    )
+    public static String commandPlayer = "ops";
+
+    public static String commandBot = "ops";
+
+    public static boolean allowListingFakePlayers = false;
+
+    public static boolean allowSpawningOfflinePlayers = true;
+
+    public static boolean openFakePlayerInventory = false;
+
+    public static String openRealPlayerInventory = "false";
+
     public static String openFakePlayerEnderChest = "false";
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
-    public static boolean fakePlayerResident = false;
+    public static boolean fakePlayerResident = true;
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
-    public static boolean fakePlayerReloadAction = false;
+    public static boolean fakePlayerReloadAction = true;
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
     public static boolean fakePlayerAutoReplenishment = false;
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
     public static boolean fakePlayerAutoReplenishmentFromShulkerBox = false;
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
     public static boolean fakePlayerAutoFish = false;
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
     public static boolean fakePlayerAutoReplaceTool = false;
 
-    @Rule(
-        allowed = {"#none", "bot_"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.StringValidator.class
-    )
     public static String fakePlayerNamePrefix = "#none";
 
-    @Rule(
-        allowed = {"#none", "_fake"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.StringValidator.class
-    )
     public static String fakePlayerNameSuffix = "#none";
 
-    @Rule(
-        allowed = {"true", "false"},
-        categories = SiliconeDolls.MODID,
-        validator = RGValidator.BooleanValidator.class
-    )
     public static boolean fakePlayerSpawnNoKnockback = false;
 }

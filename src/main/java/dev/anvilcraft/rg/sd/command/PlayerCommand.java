@@ -9,10 +9,10 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import dev.anvilcraft.rg.api.RGValidator;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import dev.anvilcraft.rg.api.server.TranslationUtil;
+import dev.anvilcraft.rg.sd.compat.PermissionRule;
+import dev.anvilcraft.rg.sd.compat.TranslationUtil;
 import dev.anvilcraft.rg.sd.SiliconeDolls;
 import dev.anvilcraft.rg.sd.SiliconeDollsServerRules;
 import dev.anvilcraft.rg.sd.combat.CombatManager;
@@ -69,7 +69,7 @@ public class PlayerCommand {
                                                                     .executes(PlayerCommand::spawnPlayer)
                                                                     .then(
                                                                         Commands.literal("in")
-                                                                            .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                                                            .requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
                                                                             .then(
                                                                                 Commands.argument("gamemode", GameModeArgument.gameMode())
                                                                                     .executes(PlayerCommand::spawnPlayer)
@@ -189,7 +189,7 @@ public class PlayerCommand {
         SiliconeDolls.LOGGER.info("yes_steve_model: {}", ysm);
         if (ysm != null) player.then(ysm);
         LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal("player")
-            .requires(source -> RGValidator.CommandRuleValidator.hasPermission(() -> SiliconeDollsServerRules.commandPlayer, source))
+            .requires(source -> PermissionRule.hasPermission(SiliconeDollsServerRules.commandPlayer, source))
             .then(player);
         dispatcher.register(builder);
     }
@@ -290,7 +290,7 @@ public class PlayerCommand {
         if (player == null) return 0;
         if (player instanceof FakePlayer) return 0;
         CommandSourceStack source = context.getSource();
-        boolean isOp = source.hasPermission(Commands.LEVEL_GAMEMASTERS);
+        boolean isOp = Commands.LEVEL_GAMEMASTERS.check(source.permissions());
         Entity entity = source.getEntity();
         boolean isSelf = entity == player;
         if (!isOp && !isSelf) {
@@ -525,7 +525,7 @@ public class PlayerCommand {
         if (player == null) return null;
         if (player instanceof FakePlayer fakePlayer) return fakePlayer;
         CommandSourceStack stack = context.getSource();
-        if (stack.hasPermission(Commands.LEVEL_GAMEMASTERS)) return player;
+        if (Commands.LEVEL_GAMEMASTERS.check(stack.permissions())) return player;
         if (stack.getPlayer() == player) return player;
         stack.sendFailure(TranslationUtil.trans("silicone_dolls.commands.tips.no_permission", player.getName().getString()).withStyle(ChatFormatting.RED));
         return null;

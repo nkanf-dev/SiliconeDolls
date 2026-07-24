@@ -1,9 +1,9 @@
 package dev.anvilcraft.rg.sd.mixin;
 
+import dev.anvilcraft.rg.sd.compat.menu.Button;
 import dev.anvilcraft.rg.sd.util.IClientMenuTickInjector;
 import dev.anvilcraft.rg.sd.tool.PlayerInventoryMenu;
 import dev.anvilcraft.rg.sd.util.ISlotIconInjector;
-import dev.anvilcraft.rg.tools.chest.menu.control.Button;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;

@@ -22,11 +22,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.entity.vehicle.minecart.Minecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -34,6 +34,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -203,7 +204,7 @@ public class PlayerActionPack {
         if (closest instanceof AbstractHorse && onlyRideables) {
             ((AbstractHorse) closest).mobInteract(player, InteractionHand.MAIN_HAND);
         } else {
-            player.startRiding(closest, true);
+            player.startRiding(closest, true, true);
         }
         return this;
     }
@@ -415,12 +416,11 @@ public class PlayerActionPack {
                             boolean handWasEmpty = player.getItemInHand(hand).isEmpty();
                             boolean itemFrameEmpty = (entity instanceof ItemFrame) && ((ItemFrame) entity).getItem().isEmpty();
                             Vec3 relativeHitPos = entityHit.getLocation().subtract(entity.getX(), entity.getY(), entity.getZ());
-                            if (entity.interactAt(player, relativeHitPos, hand).consumesAction()) {
-                                ap.itemUseCooldown = 3;
-                                return true;
+                            InteractionResult entityResult = CommonHooks.onInteractEntityAt(player, entity, relativeHitPos, hand);
+                            if (entityResult == null) {
+                                entityResult = player.interactOn(entity, hand, relativeHitPos);
                             }
-                            // fix for SS itemframe always returns CONSUME even if no action is performed
-                            if (player.interactOn(entity, hand).consumesAction() && !(handWasEmpty && itemFrameEmpty)) {
+                            if (entityResult.consumesAction() && !(handWasEmpty && itemFrameEmpty)) {
                                 ap.itemUseCooldown = 3;
                                 return true;
                             }
